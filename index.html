@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Enrique Urena</title>
+<meta name="claude:search" content="A minimal personal website with an oversized name on a cobalt blue banner. Posts and links appear below the banner as a plain dated list once they are added.">
+<meta name="description" content="Enrique Urena's personal page.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap">
+<style>
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 'Instrument Sans',Helvetica,Arial,sans-serif;overflow-x:clip}
+header,main,footer{padding-inline:max(20px,calc((100vw - 1000px)/2))}
+nav{display:flex;gap:24px}nav a{color:inherit;padding-block:10px;text-underline-offset:5px}
+h1,h2,h3,p{margin:0}
+#filters{display:flex;flex-wrap:wrap}
+button{font:inherit;min-height:44px;cursor:pointer}
+ul{list-style:none;padding:0;margin:0}
+article a{display:inline-block;padding-top:10px;text-underline-offset:4px}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1016);--ink:light-dark(#101218,#f1f3f8);--soft:light-dark(#5c6270,#a4abba);--pop:light-dark(#1740d6,#93abff);--line:light-dark(#101218,#4a5060)}
+header{background:#1740d6;color:#fff;padding-block:16px 0;overflow:hidden;display:flex;flex-direction:column}
+nav{order:0}
+.intro{padding-top:clamp(72px,16vw,170px)}
+h1{font-size:min(14.2vw,151px);line-height:.8;letter-spacing:-.055em;font-weight:700;white-space:nowrap;margin:0 0 -.02em -.05em;padding-bottom:.14em}
+section{display:grid;grid-template-columns:180px minmax(0,1fr);gap:0 32px;padding-top:44px}
+h2{font-size:22px;line-height:44px}
+#filters{gap:0 22px}
+button{border:0;background:none;padding:0;color:var(--soft)}
+button[aria-pressed=true]{color:var(--pop);font-weight:600;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+#list{grid-column:1/-1;margin-top:14px}
+article{display:grid;grid-template-columns:180px minmax(0,1fr);gap:4px 32px;border-top:1px solid var(--line);padding-block:20px 28px}
+.meta{display:flex;flex-direction:column;color:var(--soft);font-size:15px}
+.topic{color:var(--ink);font-weight:600;font-size:17px}
+h3{font-size:24px;line-height:1.25;letter-spacing:-.01em;margin-bottom:6px}
+article p{max-width:60ch}
+main a{color:var(--pop)}
+li a{display:flex;justify-content:space-between;padding-block:9px;text-decoration:none}
+li span,footer{color:var(--soft)}
+li a:hover b{text-decoration:underline}
+footer{padding-block:56px;font-size:15px}
+[hidden]{display:none!important}
+.empty header{min-height:100vh;min-height:100svh;justify-content:space-between}
+.empty main,.empty footer{display:none}
+@media(max-width:640px){section,article{grid-template-columns:minmax(0,1fr)}.meta{flex-direction:row;justify-content:space-between;align-items:baseline}}
+</style>
+</head>
+<body>
+<header>
+  <nav><a href="#posts" hidden>Posts</a><a href="#links" hidden>Links</a></nav>
+  <div class="intro">
+    <h1>Enrique Urena</h1>
+  </div>
+
+</header>
+<main>
+  <section id="posts" hidden>
+    <h2>Posts</h2>
+    <div id="filters" role="group" aria-label="Filter posts by topic"></div>
+    <div id="list"></div>
+  </section>
+  <section id="links" hidden>
+    <h2>Links</h2>
+    <ul id="linklist"></ul>
+  </section>
+</main>
+<footer>Enrique Urena</footer>
+<script src="posts.js"></script>
+<script>
+{
+  const list = document.getElementById("list"), filters = document.getElementById("filters");
+  const el = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
+  const day = d => new Date(d + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const show = topic => {
+    for (const b of filters.children) b.setAttribute("aria-pressed", b.textContent === topic);
+    list.replaceChildren(...posts.filter(p => topic === "All" || p.topic === topic).map(p => {
+      const a = document.createElement("article"), meta = el("div", "", "meta"), body = el("div", "");
+      meta.append(el("span", p.topic, "topic"), el("span", day(p.date)));
+      body.append(el("h3", p.title), el("p", p.text));
+      if (p.link) { const l = el("a", "Read on " + (p.source || "the original site")); l.href = p.link; body.append(l); }
+      a.append(meta, body);
+      return a;
+    }));
+  };
+  for (const t of ["All", ...new Set(posts.map(p => p.topic))]) {
+    const b = el("button", t); b.type = "button"; b.onclick = () => show(t); filters.append(b);
+  }
+  show("All");
+  document.getElementById("linklist").append(...links.map(k => {
+    const li = document.createElement("li"), a = el("a", ""); a.href = k.url;
+    a.append(el("b", k.name), el("span", k.note || "")); li.append(a); return li;
+  }));
+  for (const [id, items] of [["posts", posts], ["links", links]])
+    for (const e of document.querySelectorAll(`#${id}, nav a[href="#${id}"]`)) e.hidden = !items.length;
+  document.body.classList.toggle("empty", !posts.length && !links.length);
+}
+</script>
+</body>
+</html>
